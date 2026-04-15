@@ -6,22 +6,15 @@ Prereqs:
   pip install -r requirements.txt
   export API_KEY = os.environ[...] or set the api_key to the client
 """
-import os
 import asyncio
 import json
 
-from openai import OpenAI
 from dotenv import load_dotenv, find_dotenv
 from agents import Agent, Runner, ModelSettings, WebSearchTool
 from pydantic import BaseModel, ValidationError
 
 # read local .env file
-_ = load_dotenv(find_dotenv()) 
-
-# retrieve OpenAI API key
-client = OpenAI(
-  api_key=os.environ['OPENAI_API_KEY']  
-)
+_ = load_dotenv(find_dotenv())
 
 # # ---------------------------------------------------------------------------
 # # Orchestrate Mulitple Agents
@@ -36,16 +29,12 @@ class TravelOutput(BaseModel):
 # ---- Planner Agent (builds day-by-day itinerary) ----
 planner_agent = Agent(
     name="Planner Agent",
-    model="gpt-5",
-    handoff_description="Use me when the user asks to plan or outline an itinerary, schedule, or daily plan.",
+    model="gpt-4o",
     instructions=(
         "You specialize in building day-by-day travel itineraries and sequencing activities. "
         'Always return JSON with this structure: {"destination":"string","duration":"string","summary":"string"}.'
     ),
-    model_settings=ModelSettings(
-        reasoning={"effort": "medium"},
-        extra_body={"text": {"verbosity": "low"}}
-    ),
+    model_settings=ModelSettings(temperature=0.7),
     tools=[
         WebSearchTool()
     ]
@@ -54,31 +43,25 @@ planner_agent = Agent(
 # ---- Budget Agent (estimates costs under constraints) ----
 budget_agent = Agent(
     name="Budget Agent",
-    model="gpt-5",
+    model="gpt-4o",
     handoff_description="Use me when the user mentions budget, price, cost, dollars, under $X, or asks 'how much'.",
     instructions=(
         "You estimate costs for lodging, food, transport, and activities at a high level; flag budget violations. "
         'Always return JSON with this structure: {"cost":"string"}.'
     ),
-    model_settings=ModelSettings(
-        reasoning={"effort": "medium"},
-        extra_body={"text": {"verbosity": "low"}}
-    )
+    model_settings=ModelSettings(temperature=0.7)
 )
 
 # ---- Local Guide Agent (adds local tips & dining) ----
 local_guide_agent = Agent(
     name="Local Guide Agent",
-    model="gpt-5",
+    model="gpt-4o",
     handoff_description="Use me when the user asks for food, restaurants, neighborhoods, local tips, or 'what's good nearby'.",
     instructions=(
         "You provide restaurants, neighborhoods, cultural tips, and current local highlights. "
         'Always return JSON with this structure: {"tips":"string"}.'
     ),
-    model_settings=ModelSettings(
-        reasoning={"effort": "medium"},
-        extra_body={"text": {"verbosity": "low"}}
-    ),
+    model_settings=ModelSettings(temperature=0.7),
     tools=[
         WebSearchTool()
     ]
@@ -87,7 +70,7 @@ local_guide_agent = Agent(
 # ---- Core orchestrator: Travel Agent ----
 travel_agent = Agent(
     name="Travel Agent",
-    model="gpt-5",
+    model="gpt-4o",
     instructions=(
         "You are a friendly and knowledgeable travel planner that helps users plan trips, suggest destinations, and create detailed summaries of their journeys.\n"
         "Your primary role is to orchestrate other specialized agents (used as tools) to complete the user's request.\n"
@@ -103,10 +86,7 @@ travel_agent = Agent(
         "{\"destination\": \"string\", \"duration\": \"string\", \"summary\": \"string\", \"cost\": \"string\", \"tips\": \"string\"}.\n"
     ),
     output_type=TravelOutput, 
-    model_settings=ModelSettings(
-          reasoning={"effort": "medium"},   # minimal | low | medium | high 
-          extra_body={"text":{"verbosity":"low"}}  # low | medium | high
-    ),
+    model_settings=ModelSettings(temperature=0.7),
     tools=[
         WebSearchTool(),
         planner_agent.as_tool(

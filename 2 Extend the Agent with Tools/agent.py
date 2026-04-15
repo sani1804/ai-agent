@@ -6,22 +6,15 @@ Prereqs:
   pip install -r requirements.txt
   export API_KEY = os.environ[...] or set the api_key to the client
 """
-import os
 import asyncio
 import json
 
-from openai import OpenAI
 from dotenv import load_dotenv, find_dotenv
 from agents import Agent, Runner, ModelSettings, WebSearchTool
 from pydantic import BaseModel, ValidationError
 
 # read local .env file
-_ = load_dotenv(find_dotenv()) 
-
-# retrieve OpenAI API key
-client = OpenAI(
-  api_key=os.environ['OPENAI_API_KEY']  
-)
+_ = load_dotenv(find_dotenv())
 
 # # ---------------------------------------------------------------------------
 # # Extend the agent with tools
@@ -33,7 +26,7 @@ class TravelOutput(BaseModel):
 
 travel_agent = Agent(
     name="Travel Agent",
-    model="gpt-5",
+    model="gpt-4o",
     instructions=(
         "You are a friendly and knowledgeable travel planner that helps users plan trips, "
         "suggest destinations, and create brief summaries of their journeys. "
@@ -42,10 +35,7 @@ travel_agent = Agent(
         '{"destination": "string", "duration": "string", "summary": "string"}'
     ), 
     output_type=TravelOutput, 
-    model_settings=ModelSettings(
-          reasoning={"effort": "medium"},   # minimal | low | medium | high 
-          extra_body={"text":{"verbosity":"low"}}  # low | medium | high
-    ),
+    model_settings=ModelSettings(temperature=0.7),
     tools=[
         WebSearchTool()
     ],
